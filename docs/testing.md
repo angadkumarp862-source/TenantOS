@@ -1,9 +1,31 @@
 # TenantOS Testing Guide
 
-## Automated Backend Tests (Jest + Supertest + MongoDB Memory Server)
+## Postman Collection Setup (Manual API Testing)
+
+Import both files from `docs/` into Postman:
+1. [TenantOS.postman_collection.json](TenantOS.postman_collection.json) — Covers every Week 1–4 endpoint across 6 folders (`System`, `Tenant & Branding`, `Authentication`, `RBAC & Permissions`, `User Management`, `Usage & Stripe Billing`).
+2. [TenantOS.postman_environment.json](TenantOS.postman_environment.json) — Select the **TenantOS Local** environment in the top-right dropdown.
+
+Quick test workflow:
+- Set `tenantSubdomain` to `abc`, `xyz`, `inactive-co` (`403 TENANT_INACTIVE`), or `ghost` (`404 TENANT_NOT_FOUND`).
+- Run **3. Authentication → Login** — test scripts automatically save `accessToken` and `refreshToken` to your environment.
+- Switch `tenantSubdomain` to `xyz` and call **5. User Management → List Users** with ABC's token to confirm `403 CROSS_TENANT_FORBIDDEN`.
+- Run **4. RBAC → Create Custom Role** and **5. Users → Create User** — `roleId` and `userId` auto-populate for subsequent requests.
+
+## Automated Backend Unit & Security Tests (Fast, No DB Required)
 
 ```powershell
 cd "d:\internship task\infotact internship\TenantOS\backend"
+npm run test:unit
+```
+
+## Full Backend Integration Tests (Jest + Supertest + MongoDB)
+
+Pass an Atlas or local MongoDB URI via `TEST_MONGO_URI`, or omit it to use `mongodb-memory-server`:
+
+```powershell
+cd "d:\internship task\infotact internship\TenantOS\backend"
+$env:TEST_MONGO_URI="YOUR_MONGO_URI"
 npm test
 ```
 

@@ -1,0 +1,724 @@
+{
+  "info": {
+    "name": "TenantOS — Multi-Tenant B2B SaaS API",
+    "description": "Complete Postman collection covering Week 1–4 TenantOS endpoints: Tenant Resolution, Dynamic DB Health, Branding, Authentication (JWT + rotating refresh tokens), Dynamic RBAC & Permission Matrix, User Management, API Usage Tracking, and Stripe Metered Billing.\n\nSet `tenantSubdomain` to `abc`, `xyz`, `inactive-co`, or `ghost` in the TenantOS Postman Environment to test isolation and tenant validation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "tenantSubdomain", "value": "abc" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "roleId", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "resetToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. System",
+      "item": [
+        {
+          "name": "System Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Tenant & Branding (Weeks 1–2)",
+      "item": [
+        {
+          "name": "Get Current Tenant (me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "me"]
+            }
+          }
+        },
+        {
+          "name": "Get Tenant Branding",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/branding",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "branding"]
+            }
+          }
+        },
+        {
+          "name": "Tenant Database Health",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "health"]
+            }
+          }
+        },
+        {
+          "name": "Get Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/dashboard/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "dashboard", "stats"]
+            }
+          }
+        },
+        {
+          "name": "Get Tenant Settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/settings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "settings"]
+            }
+          }
+        },
+        {
+          "name": "Update Tenant Branding",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"ABC Corporation\",\n  \"primaryColor\": \"#2563EB\",\n  \"secondaryColor\": \"#1E40AF\",\n  \"backgroundColor\": \"#F8FAFC\",\n  \"textColor\": \"#0F172A\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/branding",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "branding"]
+            }
+          }
+        },
+        {
+          "name": "Update Tenant Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allowSelfRegistration\": true,\n  \"usageTrackingEnabled\": true,\n  \"notifyOnLimitPercent\": 80,\n  \"supportEmail\": \"support@abc-corp.example\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/settings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "settings"]
+            }
+          }
+        },
+        {
+          "name": "Platform: List All Tenants (Super Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/platform/tenants",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tenant", "platform", "tenants"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Authentication (Week 3)",
+      "item": [
+        {
+          "name": "Login (auto-saves tokens)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "  pm.environment.set('accessToken', res.data.accessToken);",
+                  "  pm.environment.set('refreshToken', res.data.refreshToken);",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@abc.tenantos.local\",\n  \"password\": \"ChangeMe!Admin123\",\n  \"rememberMe\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Tester\",\n  \"email\": \"jane@abc.tenantos.local\",\n  \"password\": \"StrongPass!123\",\n  \"jobTitle\": \"QA Engineer\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data) {",
+                  "  pm.environment.set('accessToken', res.data.accessToken);",
+                  "  pm.environment.set('refreshToken', res.data.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "Forgot Password (dev token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.devResetToken) {",
+                  "  pm.environment.set('resetToken', res.data.devResetToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"viewer@abc.tenantos.local\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "forgot-password"]
+            }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"NewStrong!Pass123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "reset-password"]
+            }
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobTitle\": \"Lead Administrator\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. RBAC & Permissions (Week 3)",
+      "item": [
+        {
+          "name": "List Permission Catalog",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rbac/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rbac", "permissions"]
+            }
+          }
+        },
+        {
+          "name": "List Roles",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rbac/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rbac", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Create Custom Role (auto-saves roleId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data._id) {",
+                  "  pm.environment.set('roleId', res.data._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleName\": \"Billing Auditor\",\n  \"description\": \"Read-only access to billing and API usage analytics\",\n  \"permissions\": [\"billing:read\", \"usage:read\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rbac/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rbac", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Update Custom Role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated billing and reports read access\",\n  \"permissions\": [\"billing:read\", \"usage:read\", \"reports:read\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rbac/roles/{{roleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rbac", "roles", "{{roleId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Custom Role",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rbac/roles/{{roleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rbac", "roles", "{{roleId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. User Management (Week 3)",
+      "item": [
+        {
+          "name": "List Users (with search/filter)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create User (auto-saves userId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.id) {",
+                  "  pm.environment.set('userId', res.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Audit User\",\n  \"email\": \"auditor@abc.tenantos.local\",\n  \"password\": \"AuditUser!123\",\n  \"roleId\": \"{{roleId}}\",\n  \"jobTitle\": \"Finance Auditor\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            }
+          }
+        },
+        {
+          "name": "Invite User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invited Member\",\n  \"email\": \"invited@abc.tenantos.local\",\n  \"roleId\": \"{{roleId}}\",\n  \"jobTitle\": \"Analyst\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/invite",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "invite"]
+            }
+          }
+        },
+        {
+          "name": "Get User Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobTitle\": \"Senior Finance Auditor\",\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Usage & Stripe Billing (Week 4)",
+      "item": [
+        {
+          "name": "Get Subscription Plans (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/plans",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "billing", "plans"]
+            }
+          }
+        },
+        {
+          "name": "Get API Usage Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usage/summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usage", "summary"]
+            }
+          }
+        },
+        {
+          "name": "Get Billing Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/overview",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "billing", "overview"]
+            }
+          }
+        },
+        {
+          "name": "Sync Metered Usage (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/sync-usage",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "billing", "sync-usage"]
+            }
+          }
+        },
+        {
+          "name": "Create Stripe Checkout Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planId\": \"enterprise\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "billing", "checkout"]
+            }
+          }
+        },
+        {
+          "name": "Create Stripe Customer Portal Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/portal",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "billing", "portal"]
+            }
+          }
+        },
+        {
+          "name": "Cancel Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Tenant-Subdomain", "value": "{{tenantSubdomain}}" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "billing", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "Stripe Webhook (Signature Verification Test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Stripe-Signature", "value": "t=0,v1=replace_with_valid_signature" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_sample_001\",\n  \"type\": \"invoice.paid\",\n  \"data\": { \"object\": {} }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "billing", "webhook"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

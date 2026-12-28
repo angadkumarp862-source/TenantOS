@@ -119,6 +119,33 @@ const updateTenantStatusSchema = z.object({
   status: z.enum(['active', 'inactive', 'suspended']),
 });
 
+const createEmployeeSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required').max(100),
+  email: z.string().trim().email('Valid email address is required').toLowerCase(),
+  department: z.string().trim().max(80).optional(),
+  designation: z.string().trim().max(80).optional(),
+  status: z.enum(['active', 'inactive']).optional(),
+});
+
+const updateEmployeeSchema = z.object({
+  fullName: z.string().trim().min(2).max(100).optional(),
+  department: z.string().trim().max(80).optional(),
+  designation: z.string().trim().max(80).optional(),
+  status: z.enum(['active', 'inactive']).optional(),
+});
+
+const createDocumentSchema = z.object({
+  title: z.string().trim().min(2, 'Document title is required').max(140),
+  category: z.string().trim().max(60).optional(),
+  contentSummary: z.string().trim().max(1000).optional(),
+});
+
+const updateDocumentSchema = z.object({
+  title: z.string().trim().min(2).max(140).optional(),
+  category: z.string().trim().max(60).optional(),
+  contentSummary: z.string().trim().max(1000).optional(),
+});
+
 const validateBody = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body);
   if (!result.success) {
@@ -155,5 +182,9 @@ module.exports = {
   updateSettingsSchema,
   checkoutSchema,
   updateTenantStatusSchema,
+  createEmployeeSchema,
+  updateEmployeeSchema,
+  createDocumentSchema,
+  updateDocumentSchema,
   validateBody,
 };

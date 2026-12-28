@@ -57,6 +57,19 @@ All tenant-scoped endpoints require either a valid wildcard subdomain `Host` hea
 | `PATCH` | `/api/users/:id` | `users:update` | Edit user profile, role, or status |
 | `DELETE` | `/api/users/:id` | `users:delete` | Delete user (protects self & last admin) |
 
+## Isolated Tenant Resources (Week 2 Collections)
+
+| Method | Endpoint | Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/employees` | `users:read` | List/search/filter tenant employees |
+| `POST` | `/api/employees` | `users:create` | Add employee to tenant database |
+| `PATCH` | `/api/employees/:id` | `users:update` | Update employee record |
+| `DELETE` | `/api/employees/:id` | `users:delete` | Remove employee record |
+| `GET` | `/api/documents` | `reports:read` | List/search/filter tenant documents |
+| `POST` | `/api/documents` | `settings:update` | Create tenant document metadata |
+| `PATCH` | `/api/documents/:id` | `settings:update` | Update document record |
+| `DELETE` | `/api/documents/:id` | `settings:update` | Delete document record |
+
 ## Usage & Stripe Billing
 
 | Method | Endpoint | Permission | Description |

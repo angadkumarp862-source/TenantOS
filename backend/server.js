@@ -16,6 +16,7 @@ const rbacRoutes = require('./routes/rbacRoutes');
 const userRoutes = require('./routes/userRoutes');
 const usageRoutes = require('./routes/usageRoutes');
 const billingRoutes = require('./routes/billingRoutes');
+const { employeeRouter, documentRouter } = require('./routes/resourceRoutes');
 const billingController = require('./controllers/billingController');
 
 const app = express();
@@ -116,6 +117,8 @@ app.use('/api/tenant', tenantRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/rbac', rbacRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/employees', employeeRouter);
+app.use('/api/documents', documentRouter);
 app.use('/api/usage', usageRoutes);
 app.use('/api/billing', billingRoutes);
 

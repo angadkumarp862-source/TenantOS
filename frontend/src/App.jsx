@@ -11,6 +11,8 @@ import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
 import ForgotPassword from './pages/Auth/ForgotPassword';
 import DashboardHome from './pages/Dashboard/DashboardHome';
+import EmployeesPage from './pages/Resources/EmployeesPage';
+import DocumentsPage from './pages/Resources/DocumentsPage';
 import UsersPage from './pages/Users/UsersPage';
 import RolesPage from './pages/Roles/RolesPage';
 import UsagePage from './pages/Billing/UsagePage';
@@ -48,6 +50,22 @@ function TenantRoutes() {
           element={
             <ProtectedRoute permission="reports:read">
               <DashboardHome />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/employees"
+          element={
+            <ProtectedRoute permission="users:read">
+              <EmployeesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/documents"
+          element={
+            <ProtectedRoute permission="reports:read">
+              <DocumentsPage />
             </ProtectedRoute>
           }
         />

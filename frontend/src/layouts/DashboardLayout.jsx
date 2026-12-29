@@ -3,6 +3,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
+  Briefcase,
+  FileText,
   ShieldCheck,
   Activity,
   CreditCard,
@@ -13,13 +15,17 @@ import {
   Menu,
   X,
   Building2,
+  ExternalLink,
 } from 'lucide-react';
 import { useTenantTheme } from '../context/TenantThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { buildTenantUrl } from '../utils/tenant';
 import BrandLogo from '../components/BrandLogo';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'reports:read' },
+  { to: '/employees', label: 'Employees', icon: Briefcase, permission: 'users:read' },
+  { to: '/documents', label: 'Documents', icon: FileText, permission: 'reports:read' },
   { to: '/users', label: 'Users', icon: Users, permission: 'users:read' },
   { to: '/roles', label: 'Roles & Permissions', icon: ShieldCheck, permission: 'roles:read' },
   { to: '/usage', label: 'API Usage', icon: Activity, permission: 'usage:read' },
@@ -84,6 +90,13 @@ function DashboardLayout() {
             <Building2 size={14} />
             <span>{subdomain}.tenantos</span>
           </div>
+          <a
+            className="tenant-switch-link"
+            href={buildTenantUrl(subdomain === 'abc' ? 'xyz' : 'abc', '/login')}
+          >
+            <span>Switch to {subdomain === 'abc' ? 'XYZ Tech' : 'ABC Corp'}</span>
+            <ExternalLink size={12} />
+          </a>
           <button type="button" className="nav-item nav-logout" onClick={handleLogout}>
             <LogOut size={18} />
             <span>Logout</span>

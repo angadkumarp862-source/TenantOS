@@ -1,10 +1,31 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ArrowRight,
+  ShieldCheck,
+  Database,
+  Building2,
+} from 'lucide-react';
 import { useTenantTheme } from '../../context/TenantThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { extractErrorMessage } from '../../services/api';
+import { buildTenantUrl } from '../../utils/tenant';
 import BrandLogo from '../../components/BrandLogo';
+
+const INDUSTRY_COPY = {
+  abc: {
+    badge: 'FinTech & Payroll SaaS',
+    tagline: 'Smart finance, automated payroll & audit compliance inside an isolated tenant vault.',
+  },
+  xyz: {
+    badge: 'AI Cloud & MLOps Platform',
+    tagline: 'High-scale GPU inference, multi-region Kubernetes & enterprise AI pipelines.',
+  },
+};
 
 function Login() {
   const { branding, subdomain, tenant } = useTenantTheme();
@@ -23,6 +44,17 @@ function Login() {
     const target = location.state?.from?.pathname || '/dashboard';
     return <Navigate to={target} replace />;
   }
+
+  const industry = INDUSTRY_COPY[subdomain] || {
+    badge: 'Enterprise SaaS Workspace',
+    tagline: 'Dedicated, isolated multi-tenant workspace powered by TenantOS.',
+  };
+
+  const fillDemo = (rolePrefix, demoPassword) => {
+    setEmail(`${rolePrefix}@${subdomain}.tenantos.local`);
+    setPassword(demoPassword);
+    setError('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,26 +77,50 @@ function Login() {
         <section className="auth-brand-panel">
           <div className="auth-brand-top">
             <span className="auth-platform-tag">
-              <ShieldCheck size={14} /> Powered by TenantOS
+              <ShieldCheck size={14} /> {industry.badge}
             </span>
           </div>
+
           <div className="auth-brand-hero">
-            <BrandLogo logo={branding.logo} companyName={branding.companyName} size={56} />
+            <BrandLogo logo={branding.logo} companyName={branding.companyName} size={62} />
             <h2>{branding.companyName}</h2>
-            <p>
-              Secure, isolated enterprise workspace hosted on{' '}
-              <code>{subdomain}.tenantos</code>. Your company data lives in its own dedicated
-              MongoDB database with dynamic RBAC security.
-            </p>
-          </div>
-          <div className="auth-brand-meta">
-            <div>
-              <span>Workspace</span>
-              <strong>{subdomain}</strong>
+            <p>{industry.tagline}</p>
+            <div className="auth-db-badge">
+              <Database size={14} />
+              <span>Dedicated MongoDB:</span>
+              <code>tenant_{subdomain?.replace(/-/g, '_')}</code>
             </div>
-            <div>
-              <span>Plan</span>
-              <strong>{(tenant?.subscription?.planId || 'starter').toUpperCase()}</strong>
+          </div>
+
+          <div>
+            <div className="auth-switch-label">
+              <Building2 size={13} /> Switch Tenant Demo
+            </div>
+            <div className="auth-switcher-row">
+              <a
+                href={buildTenantUrl('abc', '/login')}
+                className={`auth-switch-btn ${subdomain === 'abc' ? 'auth-switch-active' : ''}`}
+              >
+                <span className="color-dot" style={{ backgroundColor: '#2563EB' }} />
+                ABC Corp
+              </a>
+              <a
+                href={buildTenantUrl('xyz', '/login')}
+                className={`auth-switch-btn ${subdomain === 'xyz' ? 'auth-switch-active' : ''}`}
+              >
+                <span className="color-dot" style={{ backgroundColor: '#7C3AED' }} />
+                XYZ Tech
+              </a>
+            </div>
+            <div className="auth-brand-meta">
+              <div>
+                <span>Subdomain</span>
+                <strong>{subdomain}.tenantos</strong>
+              </div>
+              <div>
+                <span>Subscription</span>
+                <strong>{(tenant?.subscription?.planId || 'starter').toUpperCase()}</strong>
+              </div>
             </div>
           </div>
         </section>
@@ -72,10 +128,42 @@ function Login() {
         <section className="auth-form-panel">
           <div className="auth-form-header">
             <div className="auth-mobile-logo">
-              <BrandLogo logo={branding.logo} companyName={branding.companyName} size={40} />
+              <BrandLogo logo={branding.logo} companyName={branding.companyName} size={42} />
             </div>
             <h1>Sign in to {branding.companyName}</h1>
-            <p className="muted-text">Enter your workspace credentials to continue.</p>
+            <p className="muted-text">Choose a role below or enter your workspace credentials.</p>
+          </div>
+
+          {/* Quick 1-click role selector for live demo */}
+          <div className="demo-role-strip">
+            <button
+              type="button"
+              className="demo-pill"
+              onClick={() => fillDemo('superadmin', 'ChangeMe!Super123')}
+            >
+              Super Admin
+            </button>
+            <button
+              type="button"
+              className="demo-pill"
+              onClick={() => fillDemo('admin', 'ChangeMe!Admin123')}
+            >
+              Tenant Admin
+            </button>
+            <button
+              type="button"
+              className="demo-pill"
+              onClick={() => fillDemo('manager', 'ChangeMe!Manager123')}
+            >
+              Manager
+            </button>
+            <button
+              type="button"
+              className="demo-pill"
+              onClick={() => fillDemo('viewer', 'ChangeMe!Viewer123')}
+            >
+              Viewer
+            </button>
           </div>
 
           {error && <div className="alert alert-danger">{error}</div>}
@@ -142,7 +230,7 @@ function Login() {
                 </>
               ) : (
                 <>
-                  Sign In <ArrowRight size={16} />
+                  Sign In to {branding.companyName} <ArrowRight size={16} />
                 </>
               )}
             </button>

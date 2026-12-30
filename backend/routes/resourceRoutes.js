@@ -16,6 +16,8 @@ const {
 const employeeRouter = express.Router();
 employeeRouter.use(tenantResolver, tenantDatabase, authenticate, usageTracker);
 employeeRouter.get('/', authorize('users:read'), resourceController.listEmployees);
+employeeRouter.get('/stats', authorize('users:read'), resourceController.getEmployeeStats);
+employeeRouter.get('/export', authorize('users:read'), resourceController.exportEmployeesCsv);
 employeeRouter.post(
   '/',
   authorize('users:create'),

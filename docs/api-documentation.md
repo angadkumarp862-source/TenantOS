@@ -62,6 +62,8 @@ All tenant-scoped endpoints require either a valid wildcard subdomain `Host` hea
 | Method | Endpoint | Permission | Description |
 | --- | --- | --- | --- |
 | `GET` | `/api/employees` | `users:read` | List/search/filter tenant employees |
+| `GET` | `/api/employees/stats` | `users:read` | Tenant employee counts & department breakdown |
+| `GET` | `/api/employees/export` | `users:read` | Formula-injection-safe CSV export of employees |
 | `POST` | `/api/employees` | `users:create` | Add employee to tenant database |
 | `PATCH` | `/api/employees/:id` | `users:update` | Update employee record |
 | `DELETE` | `/api/employees/:id` | `users:delete` | Remove employee record |

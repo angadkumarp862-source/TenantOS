@@ -453,4 +453,106 @@ describe('Week 4: Usage Tracking, Stripe Configuration & Idempotent Webhooks', (
       xyzOverview.body.data.invoices.some((inv) => inv.stripeInvoiceId === 'in_test_001')
     ).toBe(false);
   });
+
+  test('enforces strict tenant isolation on employees CRUD, stats, and CSV export', async () => {
+    const createRes = await request(app)
+      .post('/api/employees')
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`)
+      .send({
+        fullName: '=HYPERLINK("http://evil.test","Alice")',
+        email: 'alice.day5@abc.tenantos.local',
+        department: 'Engineering',
+        designation: 'Staff Engineer',
+      });
+    expect(createRes.status).toBe(201);
+    const empId = createRes.body.data.id;
+
+    // Duplicate email rejected within same tenant
+    const dupRes = await request(app)
+      .post('/api/employees')
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`)
+      .send({
+        fullName: 'Alice Clone',
+        email: 'alice.day5@abc.tenantos.local',
+        department: 'Engineering',
+      });
+    expect(dupRes.status).toBe(409);
+
+    // Cross-tenant isolation: XYZ MUST NOT see or delete ABC employee
+    const xyzList = await request(app)
+      .get('/api/employees')
+      .set('Host', 'xyz.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${xyzAdminToken}`);
+    expect(xyzList.status).toBe(200);
+    expect(xyzList.body.data.some((e) => e.id === empId)).toBe(false);
+
+    const xyzDelete = await request(app)
+      .delete(`/api/employees/${empId}`)
+      .set('Host', 'xyz.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${xyzAdminToken}`);
+    expect(xyzDelete.status).toBe(404);
+
+    // Stats endpoint returns isolated counts
+    const statsRes = await request(app)
+      .get('/api/employees/stats')
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`);
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body.data.total).toBeGreaterThanOrEqual(1);
+    expect(statsRes.body.data.departments.some((d) => d.department === 'Engineering')).toBe(true);
+
+    // CSV export neutralizes formula injection
+    const csvRes = await request(app)
+      .get('/api/employees/export')
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers['content-type']).toContain('text/csv');
+    expect(csvRes.text).toContain("'=HYPERLINK(");
+
+    // Cleanup employee inside ABC
+    const delRes = await request(app)
+      .delete(`/api/employees/${empId}`)
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`);
+    expect(delRes.status).toBe(200);
+  });
+
+  test('enforces strict tenant isolation on documents CRUD', async () => {
+    const createRes = await request(app)
+      .post('/api/documents')
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`)
+      .send({
+        title: 'Security Policy 2026',
+        category: 'compliance',
+        contentSummary: 'Internal ABC tenant policy',
+      });
+    expect(createRes.status).toBe(201);
+    const docId = createRes.body.data.id;
+
+    // XYZ MUST NOT see ABC document
+    const xyzDocs = await request(app)
+      .get('/api/documents')
+      .set('Host', 'xyz.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${xyzAdminToken}`);
+    expect(xyzDocs.status).toBe(200);
+    expect(xyzDocs.body.data.some((d) => d.id === docId)).toBe(false);
+
+    const patchRes = await request(app)
+      .patch(`/api/documents/${docId}`)
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`)
+      .send({ category: 'legal' });
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.data.category).toBe('legal');
+
+    const delRes = await request(app)
+      .delete(`/api/documents/${docId}`)
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`);
+    expect(delRes.status).toBe(200);
+  });
 });

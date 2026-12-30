@@ -267,8 +267,86 @@ const deleteDocument = async (req, res, next) => {
   }
 };
 
+const escapeCsvCell = (value) => {
+  const str = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+const getEmployeeStats = async (req, res, next) => {
+  try {
+    const { Employee } = req.models;
+    const baseFilter = { tenantId: req.tenantId };
+    const [total, active, inactive, byDepartment] = await Promise.all([
+      Employee.countDocuments(baseFilter),
+      Employee.countDocuments({ ...baseFilter, status: 'active' }),
+      Employee.countDocuments({ ...baseFilter, status: 'inactive' }),
+      Employee.aggregate([
+        { $match: baseFilter },
+        { $group: { _id: '$department', count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+      ]),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        total,
+        active,
+        inactive,
+        departments: byDepartment.map((d) => ({
+          department: d._id || 'General',
+          count: d.count,
+        })),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const exportEmployeesCsv = async (req, res, next) => {
+  try {
+    const { Employee } = req.models;
+    const filter = { tenantId: req.tenantId };
+    if (req.query.department && req.query.department.trim()) {
+      filter.department = new RegExp(`^${escapeRegex(req.query.department.trim())}$`, 'i');
+    }
+    if (req.query.status && ['active', 'inactive'].includes(req.query.status)) {
+      filter.status = req.query.status;
+    }
+
+    const employees = await Employee.find(filter).sort({ createdAt: -1 }).lean();
+    const header = ['Full Name', 'Email', 'Department', 'Designation', 'Status', 'Created At'];
+    const rows = [
+      header.map(escapeCsvCell).join(','),
+      ...employees.map((emp) =>
+        [
+          emp.fullName,
+          emp.email,
+          emp.department,
+          emp.designation,
+          emp.status,
+          emp.createdAt ? new Date(emp.createdAt).toISOString() : '',
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      ),
+    ];
+
+    const safeSlug = String(req.tenant?.subdomain || 'tenant').replace(/[^a-z0-9-_]/gi, '');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="employees-${safeSlug}.csv"`);
+    res.status(200).send(`\uFEFF${rows.join('\r\n')}`);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   listEmployees,
+  getEmployeeStats,
+  exportEmployeesCsv,
   createEmployee,
   updateEmployee,
   deleteEmployee,

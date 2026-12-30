@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Briefcase, Plus, Search, Edit2, Trash2, Building2, Mail } from 'lucide-react';
+import { Briefcase, Plus, Search, Edit2, Trash2, Building2, Mail, Download } from 'lucide-react';
 import api, { extractErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTenantTheme } from '../../context/TenantThemeContext';
@@ -103,6 +103,25 @@ function EmployeesPage() {
     }
   };
 
+  const handleExportCsv = async () => {
+    setError('');
+    try {
+      const params = {};
+      if (department) params.department = department;
+      const res = await api.get('/employees/export', { params, responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `employees-${subdomain}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
+  };
+
   const handleDelete = async (emp) => {
     if (!window.confirm(`Remove "${emp.fullName}" from ${branding.companyName}?`)) return;
     setError('');
@@ -125,11 +144,16 @@ function EmployeesPage() {
             Strictly isolated employee records stored inside database <code>tenant_{subdomain.replace(/-/g, '_')}</code>.
           </p>
         </div>
-        {canCreate && (
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            <Plus size={16} /> Add Employee
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary" onClick={handleExportCsv}>
+            <Download size={16} /> Export CSV
           </button>
-        )}
+          {canCreate && (
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Plus size={16} /> Add Employee
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}

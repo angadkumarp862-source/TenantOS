@@ -68,6 +68,8 @@ All tenant-scoped endpoints require either a valid wildcard subdomain `Host` hea
 | `PATCH` | `/api/employees/:id` | `users:update` | Update employee record |
 | `DELETE` | `/api/employees/:id` | `users:delete` | Remove employee record |
 | `GET` | `/api/documents` | `reports:read` | List/search/filter tenant documents |
+| `GET` | `/api/documents/stats` | `reports:read` | Tenant document counts & category breakdown |
+| `GET` | `/api/documents/export` | `reports:read` | Formula-injection-safe CSV export of documents |
 | `POST` | `/api/documents` | `settings:update` | Create tenant document metadata |
 | `PATCH` | `/api/documents/:id` | `settings:update` | Update document record |
 | `DELETE` | `/api/documents/:id` | `settings:update` | Delete document record |

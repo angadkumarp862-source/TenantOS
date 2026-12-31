@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Plus, Search, Edit2, Trash2, Clock } from 'lucide-react';
+import { FileText, Plus, Search, Edit2, Trash2, Clock, Download } from 'lucide-react';
 import api, { extractErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTenantTheme } from '../../context/TenantThemeContext';
@@ -87,6 +87,25 @@ function DocumentsPage() {
     }
   };
 
+  const handleExportCsv = async () => {
+    setError('');
+    try {
+      const params = {};
+      if (category) params.category = category;
+      const res = await api.get('/documents/export', { params, responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `documents-${subdomain}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
+  };
+
   const handleDelete = async (doc) => {
     if (!window.confirm(`Delete "${doc.title}"?`)) return;
     setError('');
@@ -109,11 +128,16 @@ function DocumentsPage() {
             Confidential company knowledge base isolated inside <code>tenant_{subdomain.replace(/-/g, '_')}</code>.
           </p>
         </div>
-        {canManage && (
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            <Plus size={16} /> New Document
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary" onClick={handleExportCsv}>
+            <Download size={16} /> Export CSV
           </button>
-        )}
+          {canManage && (
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Plus size={16} /> New Document
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}

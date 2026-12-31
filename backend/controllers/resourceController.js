@@ -343,6 +343,73 @@ const exportEmployeesCsv = async (req, res, next) => {
   }
 };
 
+const getDocumentStats = async (req, res, next) => {
+  try {
+    const { Document } = req.models;
+    const baseFilter = { tenantId: req.tenantId };
+    const [total, byCategory] = await Promise.all([
+      Document.countDocuments(baseFilter),
+      Document.aggregate([
+        { $match: baseFilter },
+        { $group: { _id: '$category', count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+      ]),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        total,
+        categories: byCategory.map((c) => ({
+          category: c._id || 'general',
+          count: c.count,
+        })),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const exportDocumentsCsv = async (req, res, next) => {
+  try {
+    const { Document } = req.models;
+    const filter = { tenantId: req.tenantId };
+    if (req.query.category && req.query.category.trim()) {
+      filter.category = new RegExp(`^${escapeRegex(req.query.category.trim())}$`, 'i');
+    }
+
+    const docs = await Document.find(filter)
+      .populate('uploadedBy', 'name email')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const header = ['Title', 'Category', 'Summary', 'Uploaded By', 'Uploader Email', 'Created At'];
+    const rows = [
+      header.map(escapeCsvCell).join(','),
+      ...docs.map((doc) =>
+        [
+          doc.title,
+          doc.category || 'general',
+          doc.contentSummary || '',
+          doc.uploadedBy?.name || '',
+          doc.uploadedBy?.email || '',
+          doc.createdAt ? new Date(doc.createdAt).toISOString() : '',
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      ),
+    ];
+
+    const safeSlug = String(req.tenant?.subdomain || 'tenant').replace(/[^a-z0-9-_]/gi, '');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="documents-${safeSlug}.csv"`);
+    res.status(200).send(`\uFEFF${rows.join('\r\n')}`);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   listEmployees,
   getEmployeeStats,
@@ -351,6 +418,8 @@ module.exports = {
   updateEmployee,
   deleteEmployee,
   listDocuments,
+  getDocumentStats,
+  exportDocumentsCsv,
   createDocument,
   updateDocument,
   deleteDocument,

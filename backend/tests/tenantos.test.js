@@ -545,9 +545,27 @@ describe('Week 4: Usage Tracking, Stripe Configuration & Idempotent Webhooks', (
       .patch(`/api/documents/${docId}`)
       .set('Host', 'abc.127.0.0.1.nip.io:5000')
       .set('Authorization', `Bearer ${abcAdminToken}`)
-      .send({ category: 'legal' });
+      .send({ category: 'legal', contentSummary: '=SUM(A1:A5)' });
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.category).toBe('legal');
+
+    // Stats endpoint returns isolated category breakdown
+    const statsRes = await request(app)
+      .get('/api/documents/stats')
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`);
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body.data.total).toBeGreaterThanOrEqual(1);
+    expect(statsRes.body.data.categories.some((c) => c.category === 'legal')).toBe(true);
+
+    // CSV export neutralizes formula injection
+    const csvRes = await request(app)
+      .get('/api/documents/export')
+      .set('Host', 'abc.127.0.0.1.nip.io:5000')
+      .set('Authorization', `Bearer ${abcAdminToken}`);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers['content-type']).toContain('text/csv');
+    expect(csvRes.text).toContain("'=SUM(A1:A5)");
 
     const delRes = await request(app)
       .delete(`/api/documents/${docId}`)

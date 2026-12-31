@@ -35,6 +35,8 @@ employeeRouter.delete('/:id', authorize('users:delete'), resourceController.dele
 const documentRouter = express.Router();
 documentRouter.use(tenantResolver, tenantDatabase, authenticate, usageTracker);
 documentRouter.get('/', authorize('reports:read'), resourceController.listDocuments);
+documentRouter.get('/stats', authorize('reports:read'), resourceController.getDocumentStats);
+documentRouter.get('/export', authorize('reports:read'), resourceController.exportDocumentsCsv);
 documentRouter.post(
   '/',
   authorize('settings:update'),

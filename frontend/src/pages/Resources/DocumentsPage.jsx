@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Plus, Search, Edit2, Trash2, Clock, Download } from 'lucide-react';
+import { FileText, Plus, Search, Edit2, Trash2, Clock, Download, FolderKanban, Tag } from 'lucide-react';
 import api, { extractErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTenantTheme } from '../../context/TenantThemeContext';
 import { formatDate } from '../../utils/tenant';
 import Modal from '../../components/Modal';
+import StatCard from '../../components/StatCard';
 import LoadingScreen from '../../components/LoadingScreen';
 
 function DocumentsPage() {
@@ -13,6 +14,7 @@ function DocumentsPage() {
   const canManage = hasPermission('settings:update');
 
   const [documents, setDocuments] = useState([]);
+  const [stats, setStats] = useState({ total: 0, categories: [] });
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
@@ -31,8 +33,14 @@ function DocumentsPage() {
       const params = {};
       if (search.trim()) params.search = search.trim();
       if (category) params.category = category;
-      const res = await api.get('/documents', { params });
+      const [res, statsRes] = await Promise.all([
+        api.get('/documents', { params }),
+        api.get('/documents/stats').catch(() => null),
+      ]);
       setDocuments(res.data.data || []);
+      if (statsRes?.data?.data) {
+        setStats(statsRes.data.data);
+      }
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -142,6 +150,39 @@ function DocumentsPage() {
 
       {error && <div className="alert alert-danger">{error}</div>}
       {notice && <div className="alert alert-success">{notice}</div>}
+
+      <div className="stats-grid">
+        <StatCard icon={FileText} label="Total Documents" value={stats.total} helper="Isolated knowledge base" accent />
+        <StatCard icon={FolderKanban} label="Categories" value={stats.categories.length} helper="Active document groups" />
+        <StatCard
+          icon={Tag}
+          label="Top Category"
+          value={stats.categories[0] ? stats.categories[0].category : '—'}
+          helper={stats.categories[0] ? `${stats.categories[0].count} document(s)` : 'No documents yet'}
+        />
+      </div>
+
+      {stats.categories.length > 0 && (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${category === '' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setCategory('')}
+          >
+            All ({stats.total})
+          </button>
+          {stats.categories.map((c) => (
+            <button
+              key={c.category}
+              type="button"
+              className={`btn btn-sm ${category === c.category ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setCategory(c.category)}
+            >
+              {c.category} ({c.count})
+            </button>
+          ))}
+        </div>
+      )}
 
       <article className="card">
         <div className="filter-bar">

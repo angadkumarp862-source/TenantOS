@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Briefcase, Plus, Search, Edit2, Trash2, Building2, Mail, Download } from 'lucide-react';
+import { Briefcase, Plus, Search, Edit2, Trash2, Building2, Mail, Download, Users, UserCheck, UserX } from 'lucide-react';
 import api, { extractErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTenantTheme } from '../../context/TenantThemeContext';
 import { getInitials } from '../../utils/tenant';
 import Modal from '../../components/Modal';
+import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
 import LoadingScreen from '../../components/LoadingScreen';
 
@@ -16,6 +17,7 @@ function EmployeesPage() {
   const canDelete = hasPermission('users:delete');
 
   const [employees, setEmployees] = useState([]);
+  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0, departments: [] });
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('');
   const [loading, setLoading] = useState(true);
@@ -40,8 +42,14 @@ function EmployeesPage() {
       const params = {};
       if (search.trim()) params.search = search.trim();
       if (department) params.department = department;
-      const res = await api.get('/employees', { params });
+      const [res, statsRes] = await Promise.all([
+        api.get('/employees', { params }),
+        api.get('/employees/stats').catch(() => null),
+      ]);
       setEmployees(res.data.data || []);
+      if (statsRes?.data?.data) {
+        setStats(statsRes.data.data);
+      }
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -158,6 +166,18 @@ function EmployeesPage() {
 
       {error && <div className="alert alert-danger">{error}</div>}
       {notice && <div className="alert alert-success">{notice}</div>}
+
+      <div className="stats-grid">
+        <StatCard icon={Users} label="Total Employees" value={stats.total} helper="Isolated to this tenant" accent />
+        <StatCard icon={UserCheck} label="Active Staff" value={stats.active} helper="Currently active" />
+        <StatCard icon={UserX} label="Inactive" value={stats.inactive} helper="Offboarded / paused" />
+        <StatCard
+          icon={Building2}
+          label="Departments"
+          value={stats.departments.length}
+          helper={stats.departments[0] ? `Top: ${stats.departments[0].department} (${stats.departments[0].count})` : 'No departments yet'}
+        />
+      </div>
 
       <article className="card">
         <div className="filter-bar">

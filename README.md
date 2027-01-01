@@ -115,3 +115,6 @@ npm run build
 - [x] Week 3: Authentication, Dynamic RBAC & User Management
 - [x] Week 4: API Usage Tracking, Metered Billing & Stripe Integration
 - [x] Enterprise SaaS Dashboard, Automated Tests & Documentation
+- [x] Day 5: Employee Department Stats API, Formula-Safe CSV Export & Isolation Tests
+- [x] Day 6: Document Category Stats API, Formula-Safe CSV Export & Export UI
+- [x] Day 7: Live KPI Stat Banners & Category Quick Filters on Employees and Documents Pages
